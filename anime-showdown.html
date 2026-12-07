@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anime Showdown - Multi Mode</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    :root {
+      --bg: #08080f;
+      --panel: #12121c;
+      --card: #0e0e18;
+      --border: #252538;
+      --accent: #ff2e63;
+      --accent2: #08d9d6;
+      --gold: #ffd700;
+      --text: #eaeaea;
+      --muted: #777;
+      --win: #00ff9d;
+      --lose: #ff4757;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(255,46,99,0.07) 0%, transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(8,217,214,0.07) 0%, transparent 45%);
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.6rem, 4.5vw, 2.5rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.35);
+    }
+
+    /* Mode Select */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .mode-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      text-align: center;
+    }
+
+    .mode-card:hover {
+      border-color: var(--accent2);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(8,217,214,0.15);
+    }
+
+    .mode-card h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      margin-bottom: 8px;
+      color: var(--accent2);
+    }
+
+    .mode-card p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Character / Team grids */
+    .character-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .character-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .character-card, .member-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      transition: border-color 0.25s, box-shadow 0.25s, opacity 0.3s;
+      position: relative;
+    }
+
+    .character-card.player { border-color: var(--accent2); }
+    .character-card.ai { border-color: var(--accent); }
+    .character-card.winner { border-color: var(--win); box-shadow: 0 0 24px rgba(0,255,157,0.2); }
+    .character-card.loser { opacity: 0.7; }
+
+    .member-card {
+      text-align: center;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .member-card .role {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .role-captain { background: var(--gold); color: #111; }
+    .role-tank { background: #3b82f6; color: white; }
+    .role-dps { background: var(--accent); color: white; }
+    .role-support { background: #22c55e; color: #111; }
+    .role-specialist { background: var(--purple); color: white; }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .player .card-title { color: var(--accent2); }
+    .ai .card-title { color: var(--accent); }
+
+    .power-level {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid #1a1a28;
+      font-size: 0.82rem;
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+
+    .stat-name { color: #aaa; }
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      min-width: 32px;
+      text-align: right;
+    }
+
+    .stat-bar {
+      flex: 1;
+      height: 6px;
+      background: #1a1a28;
+      border-radius: 3px;
+      margin: 0 8px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .player .stat-fill { background: linear-gradient(90deg, #08d9d6, #00ffcc); }
+    .ai .stat-fill { background: linear-gradient(90deg, #ff2e63, #ff6b9d); }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    button {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #ff6b9d);
+      color: white;
+      box-shadow: 0 4px 16px rgba(255,46,99,0.3);
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 22px rgba(255,46,99,0.45); }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, var(--accent2), #00c9c0);
+      color: #0a0a12;
+      box-shadow: 0 4px 16px rgba(8,217,214,0.25);
+    }
+    .btn-secondary:hover:not(:disabled) { box-shadow: 0 6px 22px rgba(8,217,214,0.4); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 2px solid #3a3a55;
+      color: #ccc;
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: #666; color: white; }
+
+    .btn-purple {
+      background: linear-gradient(135deg, var(--purple), #c084fc);
+      color: white;
+      box-shadow: 0 4px 16px rgba(168,85,247,0.3);
+    }
+
+    .name-input {
+      width: 100%;
+      max-width: 280px;
+      padding: 11px 14px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: white;
+      font-size: 0.95rem;
+      font-family: inherit;
+      text-align: center;
+      outline: none;
+    }
+    .name-input:focus { border-color: var(--accent2); }
+
+    .setup-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-message {
+      text-align: center;
+      font-size: 1.05rem;
+      min-height: 26px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .status-message.win { color: var(--win); }
+    .status-message.lose { color: var(--lose); }
+    .status-message.tie { color: var(--gold); }
+
+    .tier {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+    .tier-S { background: #ffd700; color: #111; }
+    .tier-A { background: #ff6b9d; color: white; }
+    .tier-B { background: #08d9d6; color: #111; }
+    .tier-C { background: #5a5a7a; color: white; }
+    .tier-D { background: #333; color: #aaa; }
+
+    .roll-log {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .vs {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+      text-shadow: 0 0 16px rgba(255,215,0,0.35);
+    }
+
+    .hidden { display: none !important; }
+
+    .scoreboard {
+      display: flex;
+      justify-content: center;
+      gap: 36px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+    .scoreboard span { color: var(--muted); }
+    .scoreboard strong { color: var(--gold); margin-left: 5px; }
+
+    /* Auction specific */
+    .money-display {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem;
+      color: var(--gold);
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    .auction-character {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .auction-character h3 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--accent2);
+      margin-bottom: 6px;
+    }
+
+    .bid-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .bid-controls input {
+      width: 100px;
+      padding: 8px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      color: white;
+      font-family: 'Orbitron', sans-serif;
+      text-align: center;
+      outline: none;
+    }
+
+    .auction-log {
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: #aaa;
+      background: #0a0a12;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .auction-log div { margin-bottom: 4px; }
+
+    /* Tournament */
+    .bracket {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .round-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      color: var(--accent2);
+      margin: 10px 0 4px;
+    }
+
+    .match-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border-radius: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+    }
+
+    .match-row .fighter {
+      flex: 1;
+      font-size: 0.85rem;
+    }
+
+    .match-row .score {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      color: var(--gold);
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .back-btn {
+      margin-bottom: 8px;
+    }
+
+    .team-power {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      color: var(--gold);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .empty-slot {
+      border: 2px dashed #333;
+      color: #555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 120px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>ANIME SHOWDOWN</h1>
+  <p class="subtitle">Multi-Mode Character Arena</p>
+
+  <div class="game-container">
+    <div class="scoreboard">
+      <div>YOU <strong id="player-wins">0</strong></div>
+      <div>AI <strong id="ai-wins">0</strong></div>
+    </div>
+
+    <!-- MODE SELECT -->
+    <div class="panel" id="mode-select">
+      <div class="mode-grid">
+        <div class="mode-card" data-mode="classic">
+          <h3>CLASSIC DUEL</h3>
+          <p>Build one ultimate fighter and face the AI head-to-head. Highest power level wins.</p>
+        </div>
+        <div class="mode-card" data-mode="teamroll">
+          <h3>TEAM ROLL</h3>
+          <p>Roll a full team of 5 with fixed roles: Captain, Tank, DPS, Support & Specialist.</p>
+        </div>
+        <div class="mode-card" data-mode="auction">
+          <h3>AUCTION DRAFT</h3>
+          <p>Both start with the same budget. Bid against the AI for 5 characters and build the stronger roster.</p>
+        </div>
+        <div class="mode-card" data-mode="tournament">
+          <h3>TOURNAMENT</h3>
+          <p>Build your fighter, then battle through a bracket of AI opponents to become champion.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHARED SETUP (name) -->
+    <div class="panel hidden" id="setup-panel">
+      <div class="setup-area">
+        <label style="color:#aaa; font-size:0.85rem;">Your fighter / team name</label>
+        <input type="text" id="char-name" class="name-input" placeholder="e.g. Shadow Ryu" maxlength="22" value="Hero">
+        <div class="controls">
+          <button class="btn-ghost back-btn" id="btn-back-mode">← Modes</button>
+          <button class="btn-primary" id="btn-start">START</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLASSIC MODE -->
+    <div id="classic-area" class="hidden">
+      <div class="status-message" id="classic-status">Roll your stats!</div>
+      <div class="roll-log" id="classic-log"></div>
+      <div class="character-grid">
+        <div class="character-card player" id="classic-player-card">
+          <div class="card-header">
+            <div><span class="card-title" id="classic-player-name">Hero</span><span class="tier" id="classic-player-tier"></span></div>
+            <div class="power-level" id="classic-player-power">0</div>
+          </div>
+          <div id="classic-player-stats"></div>
+        </div>
+        <div class="character-card ai" id="classic-ai-card">
+          <div class="card-header">
+            <div><span class="card-title" id="classic-ai-name">???</span><span class="tier" id="classic-ai-tier"></span></div>
+            <div class="power-level" id="classic-ai-power">0</div>
+          </div>
+          <div id="classic-ai-stats"></div>
+        </div>
+      </div>
+      <div class="vs" id="classic-vs">VS</div>
+      <div class="controls">
+        <button class="btn-secondary" id="classic-roll">ROLL ALL STATS</button>
+        <button class="btn-primary hidden" id="classic-fight">REVEAL AI & FIGHT</button>
+        <button class="btn-ghost hidden" id="classic-rematch">REMATCH</button>
+        <button class="btn-ghost" id="classic-back">← Modes</button>
+      </div>
+    </div>
+
+    <!-- TEAM ROLL MODE -->
+    <div id="teamroll-area" class="hidden">
+      <div class="status-message" id="teamroll-status">Roll your team of 5!</div>
+      <div class="roll-log" id="teamroll-log"></div>
+
+      <h3 style="font-family:'Orbitron'; font-size:0.9rem; color:var(--accent2); margin:8px 0;">YOUR TEAM</h3>
+      <div class="team-grid" id="player-team-grid"></div>
+      <div class="team-power" id="player-team-power">Team Power: 0</div>
+
+      <div class="vs">VS</div>
+
+      <h3 style="font-family:'Orbitron'; font-size:0.9rem; color:var(--accent); margin:8px 0;">AI TEAM</h3>
+      <div class="team-grid" id="ai-team-grid"></div>
+      <div class="team-power" id="ai-team-power">Team Power: 0</div>
+
+      <div class="controls">
+        <button class="btn-secondary" id="teamroll-roll">ROLL TEAM</button>
+        <button class="btn-primary hidden" id="teamroll-fight">REVEAL AI TEAM</button>
+        <button class="btn-ghost hidden" id="teamroll-rematch">REMATCH</button>
+        <button class="btn-ghost" id="teamroll-back">← Modes</button>
+      </div>
+    </div>
+
+    <!-- AUCTION MODE -->
+    <div id="auction-area" class="hidden">
+      <div class="status-message" id="auction-status">Auction starts soon...</div>
+      <div class="money-display">
+        You: <span id="player-money">1000</span> &nbsp;|&nbsp; AI: <span id="ai-money">1000</span>
+      </div>
+
+      <div class="auction-character" id="auction-current">
+        <h3 id="auction-name">—</h3>
+        <div id="auction-stats" style="font-size:0.85rem; color:#aaa; margin:6px 0;"></div>
+        <div style="font-family:'Orbitron'; color:var(--gold);">Base Value: <span id="auction-base">0</span></div>
+        <div class="bid-controls">
+          <input type="number" id="bid-amount" min="10" step="10" placeholder="Bid">
+          <button class="btn-secondary" id="btn-bid">PLACE BID</button>
+          <button class="btn-ghost" id="btn-pass">PASS</button>
+        </div>
+      </div>
+
+      <div class="auction-log" id="auction-log"></div>
+
+      <h3 style="font-family:'Orbitron'; font-size:0.9rem; color:var(--accent2); margin:12px 0 6px;">YOUR ROSTER (<span id="player-roster-count">0</span>/5)</h3>
+      <div class="team-grid" id="player-roster"></div>
+      <div class="team-power" id="player-roster-power">Roster Power: 0</div>
+
+      <h3 style="font-family:'Orbitron'; font-size:0.9rem; color:var(--accent); margin:12px 0 6px;">AI ROSTER (<span id="ai-roster-count">0</span>/5)</h3>
+      <div class="team-grid" id="ai-roster"></div>
+      <div class="team-power" id="ai-roster-power">Roster Power: 0</div>
+
+      <div class="controls">
+        <button class="btn-primary hidden" id="auction-compare">COMPARE TEAMS</button>
+        <button class="btn-ghost hidden" id="auction-rematch">NEW AUCTION</button>
+        <button class="btn-ghost" id="auction-back">← Modes</button>
+      </div>
+    </div>
+
+    <!-- TOURNAMENT MODE -->
+    <div id="tournament-area" class="hidden">
+      <div class="status-message" id="tourney-status">Build your fighter for the tournament!</div>
+      <div class="roll-log" id="tourney-log"></div>
+
+      <div class="character-grid" style="max-width:480px; margin:0 auto;">
+        <div class="character-card player" id="tourney-player-card">
+          <div class="card-header">
+            <div><span class="card-title" id="tourney-player-name">Hero</span><span class="tier" id="tourney-player-tier"></span></div>
+            <div class="power-level" id="tourney-player-power">0</div>
+          </div>
+          <div id="tourney-player-stats"></div>
+        </div>
+      </div>
+
+      <div class="bracket" id="bracket"></div>
+
+      <div class="controls">
+        <button class="btn-secondary" id="tourney-roll">ROLL FIGHTER</button>
+        <button class="btn-primary hidden" id="tourney-start">ENTER TOURNAMENT</button>
+        <button class="btn-purple hidden" id="tourney-next">NEXT MATCH</button>
+        <button class="btn-ghost hidden" id="tourney-rematch">NEW TOURNAMENT</button>
+        <button class="btn-ghost" id="tourney-back">← Modes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===================== SHARED DATA =====================
+    const STATS = [
+      { key: 'strength',    name: 'Strength' },
+      { key: 'speed',       name: 'Speed' },
+      { key: 'intelligence',name: 'Intelligence' },
+      { key: 'power',       name: 'Special Power' },
+      { key: 'durability',  name: 'Durability' },
+      { key: 'technique',   name: 'Technique' }
+    ];
+
+    const ROLES = [
+      { id: 'captain',    label: 'Captain',    class: 'role-captain' },
+      { id: 'tank',       label: 'Tank',       class: 'role-tank' },
+      { id: 'dps',        label: 'DPS',        class: 'role-dps' },
+      { id: 'support',    label: 'Support',    class: 'role-support' },
+      { id: 'specialist', label: 'Specialist', class: 'role-specialist' }
+    ];
+
+    const AI_NAMES = [
+      "Void Emperor", "Crimson Blaze", "Silent Tempest", "Iron Phantom",
+      "Lunar Seraph", "Chaos Raven", "Storm Reaper", "Eclipse Knight",
+      "Blood Lotus", "Thunder Oni", "Frost Phantom", "Solar Tyrant",
+      "Nightblade", "Aether Warden", "Rift Hunter", "Jade Viper",
+      "Ash Phoenix", "Nebula Fist", "Obsidian Wolf", "Starfall Mage"
+    ];
+
+    const AUCTION_POOL = [
+      { name: "Dragon Fist Kai", base: 180 },
+      { name: "Shadow Kitsune", base: 160 },
+      { name: "Titan Breaker", base: 200 },
+      { name: "Mystic Healer", base: 140 },
+      { name: "Blade Dancer", base: 170 },
+      { name: "Void Walker", base: 190 },
+      { name: "Storm Caller", base: 175 },
+      { name: "Iron Sentinel", base: 185 },
+      { name: "Phoenix Soul", base: 210 },
+      { name: "Frost Archer", base: 155 },
+      { name: "Chaos Monk", base: 165 },
+      { name: "Light Priestess", base: 150 },
+      { name: "Demon Slayer", base: 195 },
+      { name: "Thunder God", base: 220 },
+      { name: "Silent Assassin", base: 170 }
+    ];
+
+    let playerWins = 0;
+    let aiWins = 0;
+    let currentMode = null;
+
+    // ===================== UTILITIES =====================
+    function rollStat() {
+      const r = Math.random();
+      if (r < 0.05) return Math.floor(Math.random() * 11) + 90;
+      if (r < 0.20) return Math.floor(Math.random() * 15) + 75;
+      if (r < 0.50) return Math.floor(Math.random() * 20) + 55;
+      if (r < 0.80) return Math.floor(Math.random() * 20) + 35;
+      return Math.floor(Math.random() * 34) + 1;
+    }
+
+    function generateStats() {
+      const s = {};
+      let total = 0;
+      STATS.forEach(stat => {
+        s[stat.key] = rollStat();
+        total += s[stat.key];
+      });
+      return { stats: s, power: total };
+    }
+
+    function getTier(power) {
+      if (power >= 520) return { label: 'S', class: 'tier-S' };
+      if (power >= 440) return { label: 'A', class: 'tier-A' };
+      if (power >= 360) return { label: 'B', class: 'tier-B' };
+      if (power >= 280) return { label: 'C', class: 'tier-C' };
+      return { label: 'D', class: 'tier-D' };
+    }
+
+    function renderStats(containerId, statsObj, isPlayer) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      STATS.forEach(stat => {
+        const value = (statsObj && statsObj[stat.key]) || 0;
+        const row = document.createElement('div');
+        row.className = 'stat-row';
+        row.innerHTML = `
+          <span class="stat-name">${stat.name}</span>
+          <div class="stat-bar"><div class="stat-fill" style="width:0%"></div></div>
+          <span class="stat-value">${value || '—'}</span>
+        `;
+        container.appendChild(row);
+        setTimeout(() => {
+          const fill = row.querySelector('.stat-fill');
+          if (fill) fill.style.width = Math.min(100, value) + '%';
+        }, 40);
+      });
+    }
+
+    function updateScoreboard() {
+      document.getElementById('player-wins').textContent = playerWins;
+      document.getElementById('ai-wins').textContent = aiWins;
+    }
+
+    function showArea(id) {
+      ['mode-select', 'setup-panel', 'classic-area', 'teamroll-area', 'auction-area', 'tournament-area']
+        .forEach(a => document.getElementById(a).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function randomName() {
+      return AI_NAMES[Math.floor(Math.random() * AI_NAMES.length)];
+    }
+
+    // ===================== MODE SELECT =====================
+    document.querySelectorAll('.mode-card').forEach(card => {
+      card.addEventListener('click', () => {
+        currentMode = card.dataset.mode;
+        showArea('setup-panel');
+      });
+    });
+
+    document.getElementById('btn-back-mode').addEventListener('click', () => {
+      showArea('mode-select');
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      const name = document.getElementById('char-name').value.trim() || 'Hero';
+      if (currentMode === 'classic') startClassic(name);
+      else if (currentMode === 'teamroll') startTeamRoll(name);
+      else if (currentMode === 'auction') startAuction(name);
+      else if (currentMode === 'tournament') startTournament(name);
+    });
+
+    // ===================== CLASSIC MODE =====================
+    let classicPlayer = null;
+    let classicAI = null;
+    let classicRolled = false;
+
+    function startClassic(name) {
+      classicPlayer = { name, stats: {}, power: 0 };
+      classicAI = { name: '???', stats: {}, power: 0 };
+      classicRolled = false;
+
+      document.getElementById('classic-player-name').textContent = name;
+      document.getElementById('classic-ai-name').textContent = '???';
+      document.getElementById('classic-player-tier').textContent = '';
+      document.getElementById('classic-ai-tier').textContent = '';
+      document.getElementById('classic-player-power').textContent = '0';
+      document.getElementById('classic-ai-power').textContent = '0';
+      renderStats('classic-player-stats', {}, true);
+      renderStats('classic-ai-stats', {}, false);
+
+      document.getElementById('classic-status').textContent = 'Roll your stats to build the ultimate fighter!';
+      document.getElementById('classic-status').className = 'status-message';
+      document.getElementById('classic-log').textContent = '';
+      document.getElementById('classic-vs').textContent = 'VS';
+      document.getElementById('classic-player-card').classList.remove('winner', 'loser');
+      document.getElementById('classic-ai-card').classList.remove('winner', 'loser');
+
+      document.getElementById('classic-roll').classList.remove('hidden');
+      document.getElementById('classic-roll').disabled = false;
+      document.getElementById('classic-fight').classList.add('hidden');
+      document.getElementById('classic-rematch').classList.add('hidden');
+
+      showArea('classic-area');
+    }
+
+    document.getElementById('classic-roll').addEventListener('click', () => {
+      if (classicRolled) return;
+      classicRolled = true;
+      document.getElementById('classic-roll').disabled = true;
+
+      const result = generateStats();
+      classicPlayer.stats = result.stats;
+      classicPlayer.power = result.power;
+
+      // Animate one by one
+      let shown = {};
+      STATS.forEach((stat, i) => {
+        setTimeout(() => {
+          shown[stat.key] = result.stats[stat.key];
+          renderStats('classic-player-stats', shown, true);
+          document.getElementById('classic-player-power').textContent = Object.values(shown).reduce((a,b)=>a+b,0);
+          document.getElementById('classic-log').textContent = Object.entries(shown).map(([k,v]) => `${k}: ${v}`).join('  •  ');
+          if (i === STATS.length - 1) {
+            const tier = getTier(result.power);
+            const tEl = document.getElementById('classic-player-tier');
+            tEl.textContent = tier.label + '-Rank';
+            tEl.className = 'tier ' + tier.class;
+            document.getElementById('classic-roll').classList.add('hidden');
+            document.getElementById('classic-fight').classList.remove('hidden');
+            document.getElementById('classic-status').textContent = `Power Level: ${result.power}. Ready to fight?`;
+          }
+        }, i * 260);
+      });
+    });
+
+    document.getElementById('classic-fight').addEventListener('click', () => {
+      document.getElementById('classic-fight').disabled = true;
+      document.getElementById('classic-status').textContent = 'AI is building its fighter...';
+
+      const result = generateStats();
+      // slight AI bias
+      Object.keys(result.stats).forEach(k => {
+        if (Math.random() < 0.22) result.stats[k] = Math.min(100, result.stats[k] + Math.floor(Math.random()*10));
+      });
+      result.power = Object.values(result.stats).reduce((a,b)=>a+b,0);
+      classicAI = { name: randomName(), stats: result.stats, power: result.power };
+
+      document.getElementById('classic-ai-name').textContent = classicAI.name;
+
+      let shown = {};
+      STATS.forEach((stat, i) => {
+        setTimeout(() => {
+          shown[stat.key] = result.stats[stat.key];
+          renderStats('classic-ai-stats', shown, false);
+          document.getElementById('classic-ai-power').textContent = Object.values(shown).reduce((a,b)=>a+b,0);
+          if (i === STATS.length - 1) {
+            const tier = getTier(result.power);
+            const tEl = document.getElementById('classic-ai-tier');
+            tEl.textContent = tier.label + '-Rank';
+            tEl.className = 'tier ' + tier.class;
+            setTimeout(classicDeclare, 500);
+          }
+        }, i * 220);
+      });
+    });
+
+    function classicDeclare() {
+      const pCard = document.getElementById('classic-player-card');
+      const aCard = document.getElementById('classic-ai-card');
+      document.getElementById('classic-fight').classList.add('hidden');
+      document.getElementById('classic-rematch').classList.remove('hidden');
+      document.getElementById('classic-fight').disabled = false;
+
+      if (classicPlayer.power > classicAI.power) {
+        document.getElementById('classic-status').textContent = `YOU WIN! ${classicPlayer.power} vs ${classicAI.power}`;
+        document.getElementById('classic-status').className = 'status-message win';
+        pCard.classList.add('winner'); aCard.classList.add('loser');
+        document.getElementById('classic-vs').textContent = 'VICTORY';
+        playerWins++;
+      } else if (classicAI.power > classicPlayer.power) {
+        document.getElementById('classic-status').textContent = `AI WINS ${classicAI.power} vs ${classicPlayer.power}`;
+        document.getElementById('classic-status').className = 'status-message lose';
+        aCard.classList.add('winner'); pCard.classList.add('loser');
+        document.getElementById('classic-vs').textContent = 'DEFEAT';
+        aiWins++;
+      } else {
+        document.getElementById('classic-status').textContent = `TIE at ${classicPlayer.power}!`;
+        document.getElementById('classic-status').className = 'status-message tie';
+        document.getElementById('classic-vs').textContent = 'DRAW';
+      }
+      updateScoreboard();
+    }
+
+    document.getElementById('classic-rematch').addEventListener('click', () => {
+      startClassic(document.getElementById('classic-player-name').textContent);
+    });
+    document.getElementById('classic-back').addEventListener('click', () => showArea('mode-select'));
+
+    // ===================== TEAM ROLL MODE =====================
+    let playerTeam = [];
+    let aiTeam = [];
+    let teamRolled = false;
+
+    function createMemberCard(member, isPlayer) {
+      const div = document.createElement('div');
+      div.className = 'member-card';
+      const role = ROLES.find(r => r.id === member.role) || ROLES[0];
+      const tier = getTier(member.power);
+      div.innerHTML = `
+        <div>
+          <span class="role ${role.class}">${role.label}</span>
+          <div style="font-family:'Orbitron'; font-size:0.85rem; margin:4px 0;">${member.name}</div>
+          <div style="font-size:0.75rem; color:#888;">${tier.label}-Rank</div>
+        </div>
+        <div style="font-family:'Orbitron'; font-size:1.1rem; color:var(--gold);">${member.power}</div>
+      `;
+      return div;
+    }
+
+    function startTeamRoll(name) {
+      playerTeam = [];
+      aiTeam = [];
+      teamRolled = false;
+      document.getElementById('teamroll-status').textContent = 'Roll your team of 5 with unique roles!';
+      document.getElementById('teamroll-status').className = 'status-message';
+      document.getElementById('teamroll-log').textContent = '';
+      document.getElementById('player-team-grid').innerHTML = '';
+      document.getElementById('ai-team-grid').innerHTML = '';
+      document.getElementById('player-team-power').textContent = 'Team Power: 0';
+      document.getElementById('ai-team-power').textContent = 'Team Power: 0';
+
+      // empty slots
+      ROLES.forEach(r => {
+        const empty = document.createElement('div');
+        empty.className = 'member-card empty-slot';
+        empty.textContent = r.label;
+        document.getElementById('player-team-grid').appendChild(empty);
+      });
+
+      document.getElementById('teamroll-roll').classList.remove('hidden');
+      document.getElementById('teamroll-roll').disabled = false;
+      document.getElementById('teamroll-fight').classList.add('hidden');
+      document.getElementById('teamroll-rematch').classList.add('hidden');
+      showArea('teamroll-area');
+    }
+
+    document.getElementById('teamroll-roll').addEventListener('click', () => {
+      if (teamRolled) return;
+      teamRolled = true;
+      document.getElementById('teamroll-roll').disabled = true;
+      document.getElementById('player-team-grid').innerHTML = '';
+
+      playerTeam = ROLES.map((role, idx) => {
+        const res = generateStats();
+        // role flavor boosts
+        if (role.id === 'tank') res.stats.durability = Math.min(100, res.stats.durability + 12);
+        if (role.id === 'dps') res.stats.strength = Math.min(100, res.stats.strength + 10);
+        if (role.id === 'support') res.stats.intelligence = Math.min(100, res.stats.intelligence + 10);
+        if (role.id === 'captain') res.stats.technique = Math.min(100, res.stats.technique + 8);
+        if (role.id === 'specialist') res.stats.power = Math.min(100, res.stats.power + 12);
+        res.power = Object.values(res.stats).reduce((a,b)=>a+b,0);
+
+        return {
+          name: idx === 0 ? (document.getElementById('char-name').value.trim() || 'Hero') : randomName(),
+          role: role.id,
+          stats: res.stats,
+          power: res.power
+        };
+      });
+
+      let total = 0;
+      playerTeam.forEach((m, i) => {
+        setTimeout(() => {
+          document.getElementById('player-team-grid').appendChild(createMemberCard(m, true));
+          total += m.power;
+          document.getElementById('player-team-power').textContent = `Team Power: ${total}`;
+          document.getElementById('teamroll-log').textContent = `${m.name} (${ROLES.find(r=>r.id===m.role).label}): ${m.power}`;
+          if (i === playerTeam.length - 1) {
+            document.getElementById('teamroll-roll').classList.add('hidden');
+            document.getElementById('teamroll-fight').classList.remove('hidden');
+            document.getElementById('teamroll-status').textContent = `Your team is ready! Total: ${total}`;
+          }
+        }, i * 320);
+      });
+    });
+
+    document.getElementById('teamroll-fight').addEventListener('click', () => {
+      document.getElementById('teamroll-fight').disabled = true;
+      document.getElementById('teamroll-status').textContent = 'AI is assembling its team...';
+      document.getElementById('ai-team-grid').innerHTML = '';
+
+      aiTeam = ROLES.map(role => {
+        const res = generateStats();
+        if (role.id === 'tank') res.stats.durability = Math.min(100, res.stats.durability + 10);
+        if (role.id === 'dps') res.stats.strength = Math.min(100, res.stats.strength + 8);
+        if (role.id === 'support') res.stats.intelligence = Math.min(100, res.stats.intelligence + 8);
+        if (role.id === 'captain') res.stats.technique = Math.min(100, res.stats.technique + 6);
+        if (role.id === 'specialist') res.stats.power = Math.min(100, res.stats.power + 10);
+        // slight AI bias
+        Object.keys(res.stats).forEach(k => {
+          if (Math.random() < 0.2) res.stats[k] = Math.min(100, res.stats[k] + Math.floor(Math.random()*8));
+        });
+        res.power = Object.values(res.stats).reduce((a,b)=>a+b,0);
+        return { name: randomName(), role: role.id, stats: res.stats, power: res.power };
+      });
+
+      let total = 0;
+      aiTeam.forEach((m, i) => {
+        setTimeout(() => {
+          document.getElementById('ai-team-grid').appendChild(createMemberCard(m, false));
+          total += m.power;
+          document.getElementById('ai-team-power').textContent = `Team Power: ${total}`;
+          if (i === aiTeam.length - 1) {
+            setTimeout(() => {
+              const pTotal = playerTeam.reduce((s,m)=>s+m.power,0);
+              const aTotal = total;
+              document.getElementById('teamroll-fight').classList.add('hidden');
+              document.getElementById('teamroll-rematch').classList.remove('hidden');
+              document.getElementById('teamroll-fight').disabled = false;
+
+              if (pTotal > aTotal) {
+                document.getElementById('teamroll-status').textContent = `YOUR TEAM WINS! ${pTotal} vs ${aTotal}`;
+                document.getElementById('teamroll-status').className = 'status-message win';
+                playerWins++;
+              } else if (aTotal > pTotal) {
+                document.getElementById('teamroll-status').textContent = `AI TEAM WINS ${aTotal} vs ${pTotal}`;
+                document.getElementById('teamroll-status').className = 'status-message lose';
+                aiWins++;
+              } else {
+                document.getElementById('teamroll-status').textContent = `PERFECT TIE! ${pTotal}`;
+                document.getElementById('teamroll-status').className = 'status-message tie';
+              }
+              updateScoreboard();
+            }, 400);
+          }
+        }, i * 280);
+      });
+    });
+
+    document.getElementById('teamroll-rematch').addEventListener('click', () => {
+      startTeamRoll(document.getElementById('char-name').value.trim() || 'Hero');
+    });
+    document.getElementById('teamroll-back').addEventListener('click', () => showArea('mode-select'));
+
+    // ===================== AUCTION MODE =====================
+    let playerMoney = 1000;
+    let aiMoney = 1000;
+    let playerRoster = [];
+    let aiRoster = [];
+    let auctionQueue = [];
+    let currentAuction = null;
+    let auctionIndex = 0;
+
+    function startAuction(name) {
+      playerMoney = 1000;
+      aiMoney = 1000;
+      playerRoster = [];
+      aiRoster = [];
+      auctionIndex = 0;
+
+      // shuffle and take 12 characters for the auction
+      auctionQueue = [...AUCTION_POOL].sort(() => Math.random() - 0.5).slice(0, 12);
+      // pre-roll their stats
+      auctionQueue = auctionQueue.map(c => {
+        const res = generateStats();
+        // scale power a bit with base value
+        const bonus = Math.floor((c.base - 150) / 8);
+        Object.keys(res.stats).forEach(k => {
+          res.stats[k] = Math.min(100, Math.max(1, res.stats[k] + bonus));
+        });
+        res.power = Object.values(res.stats).reduce((a,b)=>a+b,0);
+        return { ...c, stats: res.stats, power: res.power };
+      });
+
+      document.getElementById('player-money').textContent = playerMoney;
+      document.getElementById('ai-money').textContent = aiMoney;
+      document.getElementById('player-roster').innerHTML = '';
+      document.getElementById('ai-roster').innerHTML = '';
+      document.getElementById('player-roster-count').textContent = '0';
+      document.getElementById('ai-roster-count').textContent = '0';
+      document.getElementById('player-roster-power').textContent = 'Roster Power: 0';
+      document.getElementById('ai-roster-power').textContent = 'Roster Power: 0';
+      document.getElementById('auction-log').innerHTML = '';
+      document.getElementById('auction-compare').classList.add('hidden');
+      document.getElementById('auction-rematch').classList.add('hidden');
+      document.getElementById('btn-bid').disabled = false;
+      document.getElementById('btn-pass').disabled = false;
+
+      showArea('auction-area');
+      nextAuctionCharacter();
+    }
+
+    function nextAuctionCharacter() {
+      if (auctionIndex >= auctionQueue.length || (playerRoster.length >= 5 && aiRoster.length >= 5)) {
+        endAuction();
+        return;
+      }
+      // skip if both teams full
+      if (playerRoster.length >= 5 && aiRoster.length >= 5) {
+        endAuction();
+        return;
+      }
+
+      currentAuction = auctionQueue[auctionIndex];
+      auctionIndex++;
+
+      document.getElementById('auction-name').textContent = currentAuction.name;
+      document.getElementById('auction-base').textContent = currentAuction.base;
+      document.getElementById('auction-stats').textContent =
+        `Power ${currentAuction.power}  •  STR ${currentAuction.stats.strength}  SPD ${currentAuction.stats.speed}  INT ${currentAuction.stats.intelligence}`;
+      document.getElementById('bid-amount').value = currentAuction.base;
+      document.getElementById('bid-amount').min = 10;
+      document.getElementById('auction-status').textContent = `Bidding on ${currentAuction.name}`;
+      document.getElementById('btn-bid').disabled = playerRoster.length >= 5;
+      document.getElementById('btn-pass').disabled = false;
+
+      logAuction(`Now auctioning: ${currentAuction.name} (Power ${currentAuction.power}, Base ${currentAuction.base})`);
+    }
+
+    function logAuction(msg) {
+      const el = document.getElementById('auction-log');
+      const div = document.createElement('div');
+      div.textContent = msg;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function aiDecideBid(char) {
+      if (aiRoster.length >= 5) return 0;
+      // AI values power and remaining money
+      const desire = char.power / 600;
+      const afford = aiMoney;
+      const maxBid = Math.floor(char.base * (0.9 + desire * 0.8) + Math.random() * 40);
+      if (maxBid > afford || maxBid < 20) return 0;
+      // sometimes pass even if can afford
+      if (Math.random() < 0.25 && aiRoster.length >= 2) return 0;
+      return Math.min(maxBid, afford);
+    }
+
+    document.getElementById('btn-bid').addEventListener('click', () => {
+      if (!currentAuction || playerRoster.length >= 5) return;
+      let bid = parseInt(document.getElementById('bid-amount').value, 10);
+      if (isNaN(bid) || bid < 10) bid = 10;
+      if (bid > playerMoney) {
+        logAuction('Not enough money!');
+        return;
+      }
+
+      const aiBid = aiDecideBid(currentAuction);
+
+      if (aiBid > bid && aiBid <= aiMoney) {
+        // AI wins
+        aiMoney -= aiBid;
+        aiRoster.push({ ...currentAuction, cost: aiBid });
+        logAuction(`AI won ${currentAuction.name} for ${aiBid}`);
+        document.getElementById('ai-money').textContent = aiMoney;
+        updateRosters();
+      } else if (bid <= playerMoney) {
+        // Player wins
+        playerMoney -= bid;
+        playerRoster.push({ ...currentAuction, cost: bid });
+        logAuction(`You won ${currentAuction.name} for ${bid}`);
+        document.getElementById('player-money').textContent = playerMoney;
+        updateRosters();
+      } else {
+        logAuction('Bid failed.');
+      }
+
+      setTimeout(nextAuctionCharacter, 600);
+    });
+
+    document.getElementById('btn-pass').addEventListener('click', () => {
+      if (!currentAuction) return;
+      const aiBid = aiDecideBid(currentAuction);
+      if (aiBid > 0 && aiBid <= aiMoney && aiRoster.length < 5) {
+        aiMoney -= aiBid;
+        aiRoster.push({ ...currentAuction, cost: aiBid });
+        logAuction(`You passed. AI took ${currentAuction.name} for ${aiBid}`);
+        document.getElementById('ai-money').textContent = aiMoney;
+        updateRosters();
+      } else {
+        logAuction(`Both passed on ${currentAuction.name}`);
+      }
+      setTimeout(nextAuctionCharacter, 500);
+    });
+
+    function updateRosters() {
+      const pGrid = document.getElementById('player-roster');
+      const aGrid = document.getElementById('ai-roster');
+      pGrid.innerHTML = '';
+      aGrid.innerHTML = '';
+
+      playerRoster.forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'member-card';
+        d.innerHTML = `<div style="font-family:'Orbitron'; font-size:0.8rem;">${m.name}</div>
+                       <div style="color:var(--gold); font-family:'Orbitron';">${m.power}</div>
+                       <div style="font-size:0.7rem; color:#888;">Cost ${m.cost}</div>`;
+        pGrid.appendChild(d);
+      });
+      aiRoster.forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'member-card';
+        d.innerHTML = `<div style="font-family:'Orbitron'; font-size:0.8rem;">${m.name}</div>
+                       <div style="color:var(--gold); font-family:'Orbitron';">${m.power}</div>
+                       <div style="font-size:0.7rem; color:#888;">Cost ${m.cost}</div>`;
+        aGrid.appendChild(d);
+      });
+
+      document.getElementById('player-roster-count').textContent = playerRoster.length;
+      document.getElementById('ai-roster-count').textContent = aiRoster.length;
+      const pPow = playerRoster.reduce((s,m)=>s+m.power,0);
+      const aPow = aiRoster.reduce((s,m)=>s+m.power,0);
+      document.getElementById('player-roster-power').textContent = `Roster Power: ${pPow}`;
+      document.getElementById('ai-roster-power').textContent = `Roster Power: ${aPow}`;
+    }
+
+    function endAuction() {
+      document.getElementById('auction-status').textContent = 'Auction complete! Compare your teams.';
+      document.getElementById('btn-bid').disabled = true;
+      document.getElementById('btn-pass').disabled = true;
+      document.getElementById('auction-compare').classList.remove('hidden');
+      logAuction('— Auction finished —');
+    }
+
+    document.getElementById('auction-compare').addEventListener('click', () => {
+      const pPow = playerRoster.reduce((s,m)=>s+m.power,0);
+      const aPow = aiRoster.reduce((s,m)=>s+m.power,0);
+
+      if (pPow > aPow) {
+        document.getElementById('auction-status').textContent = `YOUR ROSTER WINS! ${pPow} vs ${aPow}`;
+        document.getElementById('auction-status').className = 'status-message win';
+        playerWins++;
+      } else if (aPow > pPow) {
+        document.getElementById('auction-status').textContent = `AI ROSTER WINS ${aPow} vs ${pPow}`;
+        document.getElementById('auction-status').className = 'status-message lose';
+        aiWins++;
+      } else {
+        document.getElementById('auction-status').textContent = `TIE! Both ${pPow}`;
+        document.getElementById('auction-status').className = 'status-message tie';
+      }
+      updateScoreboard();
+      document.getElementById('auction-compare').classList.add('hidden');
+      document.getElementById('auction-rematch').classList.remove('hidden');
+    });
+
+    document.getElementById('auction-rematch').addEventListener('click', () => {
+      startAuction(document.getElementById('char-name').value.trim() || 'Hero');
+    });
+    document.getElementById('auction-back').addEventListener('click', () => showArea('mode-select'));
+
+    // ===================== TOURNAMENT MODE =====================
+    let tourneyPlayer = null;
+    let tourneyBracket = [];
+    let tourneyRound = 0;
+    let tourneyMatchIndex = 0;
+    let tourneyRolled = false;
+
+    function startTournament(name) {
+      tourneyPlayer = { name, stats: {}, power: 0 };
+      tourneyRolled = false;
+      tourneyRound = 0;
+      tourneyMatchIndex = 0;
+      tourneyBracket = [];
+
+      document.getElementById('tourney-player-name').textContent = name;
+      document.getElementById('tourney-player-power').textContent = '0';
+      document.getElementById('tourney-player-tier').textContent = '';
+      renderStats('tourney-player-stats', {}, true);
+      document.getElementById('bracket').innerHTML = '';
+      document.getElementById('tourney-status').textContent = 'Roll your fighter for the tournament!';
+      document.getElementById('tourney-status').className = 'status-message';
+      document.getElementById('tourney-log').textContent = '';
+
+      document.getElementById('tourney-roll').classList.remove('hidden');
+      document.getElementById('tourney-roll').disabled = false;
+      document.getElementById('tourney-start').classList.add('hidden');
+      document.getElementById('tourney-next').classList.add('hidden');
+      document.getElementById('tourney-rematch').classList.add('hidden');
+
+      showArea('tournament-area');
+    }
+
+    document.getElementById('tourney-roll').addEventListener('click', () => {
+      if (tourneyRolled) return;
+      tourneyRolled = true;
+      document.getElementById('tourney-roll').disabled = true;
+
+      const result = generateStats();
+      tourneyPlayer.stats = result.stats;
+      tourneyPlayer.power = result.power;
+
+      let shown = {};
+      STATS.forEach((stat, i) => {
+        setTimeout(() => {
+          shown[stat.key] = result.stats[stat.key];
+          renderStats('tourney-player-stats', shown, true);
+          document.getElementById('tourney-player-power').textContent = Object.values(shown).reduce((a,b)=>a+b,0);
+          if (i === STATS.length - 1) {
+            const tier = getTier(result.power);
+            const tEl = document.getElementById('tourney-player-tier');
+            tEl.textContent = tier.label + '-Rank';
+            tEl.className = 'tier ' + tier.class;
+            document.getElementById('tourney-roll').classList.add('hidden');
+            document.getElementById('tourney-start').classList.remove('hidden');
+            document.getElementById('tourney-status').textContent = `Power ${result.power}. Enter the tournament?`;
+          }
+        }, i * 240);
+      });
+    });
+
+    document.getElementById('tourney-start').addEventListener('click', () => {
+      document.getElementById('tourney-start').classList.add('hidden');
+      // Build bracket: Quarterfinals (4 matches) -> Semis -> Final
+      // 7 AI opponents + player = 8 fighters
+      const opponents = [];
+      for (let i = 0; i < 7; i++) {
+        const res = generateStats();
+        // progressive difficulty
+        const boost = Math.floor(i * 3);
+        Object.keys(res.stats).forEach(k => {
+          res.stats[k] = Math.min(100, res.stats[k] + boost);
+        });
+        res.power = Object.values(res.stats).reduce((a,b)=>a+b,0);
+        opponents.push({ name: randomName(), power: res.power, stats: res.stats });
+      }
+
+      // Simple single-elim: player is always in the bracket
+      // We simulate the other side and player fights sequentially with rising difficulty
+      tourneyBracket = [
+        { round: 'Quarterfinal', opponent: opponents[0] },
+        { round: 'Semifinal',    opponent: opponents[1] },
+        { round: 'Final',        opponent: opponents[2] }
+      ];
+      // Make later opponents stronger
+      tourneyBracket[1].opponent.power = Math.max(tourneyBracket[1].opponent.power, tourneyPlayer.power - 20 + Math.floor(Math.random()*40));
+      tourneyBracket[2].opponent.power = Math.max(tourneyBracket[2].opponent.power, tourneyPlayer.power + Math.floor(Math.random()*50) - 10);
+
+      tourneyRound = 0;
+      document.getElementById('tourney-next').classList.remove('hidden');
+      document.getElementById('tourney-status').textContent = 'Tournament started! Fight your way to the top.';
+      renderBracket();
+    });
+
+    function renderBracket() {
+      const el = document.getElementById('bracket');
+      el.innerHTML = '';
+      tourneyBracket.forEach((match, idx) => {
+        const row = document.createElement('div');
+        row.className = 'match-row';
+        const played = idx < tourneyRound;
+        const current = idx === tourneyRound;
+        let resultText = '—';
+        if (played) {
+          const won = match.playerWon;
+          resultText = won ? 'WIN' : 'LOSS';
+        } else if (current) {
+          resultText = 'NEXT';
+        }
+        row.innerHTML = `
+          <div class="fighter">${match.round}</div>
+          <div class="fighter">${tourneyPlayer.name} (${tourneyPlayer.power})</div>
+          <div class="score">vs</div>
+          <div class="fighter">${match.opponent.name} (${match.opponent.power})</div>
+          <div class="score" style="color:${played ? (match.playerWon ? 'var(--win)' : 'var(--lose)') : 'var(--gold)'}">${resultText}</div>
+        `;
+        if (current) row.style.borderColor = 'var(--accent2)';
+        el.appendChild(row);
+      });
+    }
+
+    document.getElementById('tourney-next').addEventListener('click', () => {
+      if (tourneyRound >= tourneyBracket.length) return;
+
+      const match = tourneyBracket[tourneyRound];
+      // slight randomness so not pure power
+      const playerRoll = tourneyPlayer.power + Math.floor(Math.random() * 40) - 15;
+      const aiRoll = match.opponent.power + Math.floor(Math.random() * 40) - 15;
+      const playerWon = playerRoll >= aiRoll;
+      match.playerWon = playerWon;
+
+      document.getElementById('tourney-log').textContent =
+        `${tourneyPlayer.name} (${playerRoll}) vs ${match.opponent.name} (${aiRoll}) → ${playerWon ? 'WIN' : 'LOSS'}`;
+
+      if (!playerWon) {
+        document.getElementById('tourney-status').textContent = `Eliminated in the ${match.round}...`;
+        document.getElementById('tourney-status').className = 'status-message lose';
+        document.getElementById('tourney-next').classList.add('hidden');
+        document.getElementById('tourney-rematch').classList.remove('hidden');
+        aiWins++;
+        updateScoreboard();
+        renderBracket();
+        return;
+      }
+
+      tourneyRound++;
+      renderBracket();
+
+      if (tourneyRound >= tourneyBracket.length) {
+        document.getElementById('tourney-status').textContent = 'YOU ARE THE CHAMPION!';
+        document.getElementById('tourney-status').className = 'status-message win';
+        document.getElementById('tourney-next').classList.add('hidden');
+        document.getElementById('tourney-rematch').classList.remove('hidden');
+        playerWins++;
+        updateScoreboard();
+      } else {
+        document.getElementById('tourney-status').textContent = `Won the ${match.round}! Advance to the next round.`;
+        document.getElementById('tourney-status').className = 'status-message';
+      }
+    });
+
+    document.getElementById('tourney-rematch').addEventListener('click', () => {
+      startTournament(document.getElementById('tourney-player-name').textContent);
+    });
+    document.getElementById('tourney-back').addEventListener('click', () => showArea('mode-select'));
+  </script>
+</body>
+</html>
